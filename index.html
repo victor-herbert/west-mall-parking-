@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Parking Lot System - West Mall</title>
+
+  <style>
+
+    body {
+      font-family: "Poppins", Arial, sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, red);
+      color:black;
+    }
+
+    h1 {
+      margin-top: 20px;
+      color: #0f172a;
+      font-size: 2em;
+      letter-spacing: 1px;
+    }
+
+    .status {
+      font-size: 1.2em;
+      margin: 10px;
+    }
+
+    
+    button {
+      padding: 10px 22px;
+      margin: 8px;
+      font-size: 1em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: white;
+      transition: 0.3s ease;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .enter {
+      background: #16a34a;
+    }
+
+    .leave {
+      background: #dc2626;
+    }
+
+    .enter:hover {
+      background: #15803d;
+    }
+
+    .leave:hover {
+      background: #b91c1c;
+    }
+
+    
+    .card-box {
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid #ccc;
+      display: inline-block;
+      background: #ffffff;
+      min-width: 320px;
+      border-radius: 12px;
+      box-shadow: 0 6px 10px rgba(0,0,0,0.1);
+    }
+
+    .gate {
+      font-weight: bold;
+      color: #1d4ed8;
+      margin-top: 20px;
+    }
+
+    #message {
+      font-weight: bold;
+      margin-top: 10px;
+      color: #4338ca;
+    }
+
+   
+    .parking-lot {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 15px;
+      justify-content: center;
+      margin: 40px auto;
+      max-width: 700px;
+    }
+
+    .slot {
+      width: 100px;
+      height: 100px;
+      border-radius: 10px;
+      border: 2px dashed #888;
+      background: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+    }
+
+    .slot.free {
+      background: #dcfce7;
+      color: #065f46;
+      border: 2px solid #16a34a;
+    }
+
+    .slot.occupied {
+      background: #fecaca;
+      color: #7f1d1d;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+      border: none;
+    }
+
+   
+    .parking-card {
+      background: linear-gradient(145deg, #1e3a8a, #3b82f6);
+      color: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 10px;
+      box-shadow: 0 6px 10px rgba(0,0,0,0.2);
+      text-align: left;
+      font-weight: 500;
+    }
+
+    .parking-card h4 {
+      margin: 0 0 8px 0;
+      font-size: 1.1em;
+    }
+
+    .parking-card p {
+      margin: 2px 0;
+      font-size: 0.95em;
+    }
+
+    .welcome {
+      text-align: center;
+      font-size: 1.1em;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Smart Parking Lot System</h1>
+  <p class="status">Cars inside: <span id="carsInside">0</span> / 100</p>
+  <p id="message"></p>
+
+  <button class="enter" onclick="carEnter()">Car Enter</button>
+  <button class="leave" onclick="requestExit()">Car Leave</button>
+
+ 
+  <div class="card-box">
+    <h3>Parking Cards</h3>
+    <div id="cardList">No active cards.</div>
+    <input type="text" id="insertCard" placeholder="Insert Card Number">
+    <button onclick="insertCard()">Insert Card</button>
+  </div>
+
+  <p class="gate" id="gateStatus">🚧 Gate Closed</p>
+
+  <div class="parking-lot" id="parkingLot"></div>
+
+  <script>
+    const totalSlots = 100;
+    let carsInside = 0;
+    let parkingSlots = Array(totalSlots).fill(null); 
+    let activeCards = [];
+
+    const lot = document.getElementById("parkingLot");
+
+   
+    for (let i = 0; i < totalSlots; i++) {
+      const div = document.createElement("div");
+      div.classList.add("slot", "free");
+      div.textContent = "P" + (i + 1);
+      lot.appendChild(div);
+    }
+
+    function updateDisplay(message = "") {
+      document.getElementById("carsInside").textContent = carsInside;
+      document.getElementById("message").textContent = message;
+
+      
+      if (activeCards.length > 0) {
+        document.getElementById("cardList").innerHTML = activeCards.map(c => `
+          <div class="parking-card">
+            <div class="welcome">Welcome to West Mall</div>
+            <p>Enjoy your Shopping!</p>
+            <hr style="border:1px solid #93c5fd;">
+            <p><b>Card:</b> ${c.card}</p>
+            <p><b>Plate:</b> ${c.plate}</p>
+            <p><b>Slot:</b> P${c.slot}</p>
+          </div>
+        `).join("");
+      } else {
+        document.getElementById("cardList").innerHTML = "No active cards.";
+      }
+
+     
+      const slots = document.querySelectorAll(".slot");
+      slots.forEach((slot, i) => {
+        slot.innerHTML = "";
+        if (parkingSlots[i]) {
+          slot.classList.add("occupied");
+          slot.classList.remove("free");
+          const car = document.createElement("div");
+          car.classList.add("car");
+          car.textContent = "🚗";
+          slot.appendChild(car);
+        } else {
+          slot.classList.add("free");
+          slot.classList.remove("occupied");
+          slot.textContent = "P" + (i + 1);
+        }
+      });
+    }
+
+    function openGate(msg) {
+      const gate = document.getElementById("gateStatus");
+      gate.textContent = "✅ Gate Open THANK YOU FOR VISITING WEST MALL: " + msg;
+      setTimeout(() => {
+        gate.textContent = "🚧 Gate Closed. WELCOME BACK";
+      }, 3000);
+    }
+
+   
+function generatePlate() {
+  const startOptions = ["KA", "KB", "KC", "KD"];
+  const start = startOptions[Math.floor(Math.random() * startOptions.length)];
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ"; 
+  const randomLetter = letters[Math.floor(Math.random() * letters.length)];
+  const randomDigits = Math.floor(100 + Math.random() * 900);
+  const endLetter = letters[Math.floor(Math.random() * letters.length)];
+
+ 
+  return `${start}${randomLetter} ${randomDigits}${endLetter}`;
+}
+
+
+    function carEnter() {
+      const freeSlots = parkingSlots
+        .map((v, i) => (v === null ? i : -1))
+        .filter(i => i !== -1);
+
+      if (freeSlots.length === 0) {
+        updateDisplay("❌ Parking is full! No more entry allowed.");
+        return;
+      }
+
+      const randomIndex = freeSlots[Math.floor(Math.random() * freeSlots.length)];
+      const cardId = Math.floor(1000 + Math.random() * 9000);
+      const lotNum = (randomIndex + 1).toString().padStart(2, "0");
+      const cardNumber = `CARD-${cardId}-LOT-${lotNum}`;
+      const plate = generatePlate();
+
+      parkingSlots[randomIndex] = cardNumber;
+      activeCards.push({ card: cardNumber, plate: plate, slot: lotNum });
+      carsInside++;
+
+      updateDisplay(`Car entered Slot P${lotNum}.`);
+      openGate("Car Entering");
+    }
+
+    function requestExit() {
+      if (carsInside === 0) {
+        updateDisplay("No cars inside to leave.");
+      } else {
+        updateDisplay("Driver, please insert your parking card to exit.");
+      }
+    }
+
+    function insertCard() {
+      const inputCard = document.getElementById("insertCard").value.trim();
+      const index = parkingSlots.indexOf(inputCard);
+
+      if (index !== -1) {
+        parkingSlots[index] = null;
+        carsInside--;
+        activeCards = activeCards.filter(c => c.card !== inputCard);
+        updateDisplay(`Car with ${inputCard} exited from Slot P${index + 1}.`);
+        openGate("Car Exiting");
+        document.getElementById("insertCard").value = "";
+      } else {
+        updateDisplay("Invalid or already used card.");
+      }
+    }
+
+    updateDisplay();
+  </script>
+</body>
+</html>
